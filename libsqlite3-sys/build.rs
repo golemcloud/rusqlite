@@ -108,11 +108,26 @@ mod build_bundled {
         assert!(!(cfg!(feature = "bundled-windows") && !cfg!(feature = "bundled") && !win_target()),
             "This module should not be used: we're not on Windows and the bundled feature has not been enabled");
 
+        // When cross-compiling to wasm32-wasi targets, buildtime_bindgen produces
+        // incomplete bindings because bindgen's clang invocation doesn't receive the
+        // correct target triple and sysroot. Use pre-built bindings instead.
+        // See: https://github.com/rusqlite/rusqlite/issues/XXXX
+        let target = env::var("TARGET").unwrap_or_default();
+        let is_wasm_wasi = target.starts_with("wasm32-wasi");
+
         #[cfg(feature = "buildtime_bindgen")]
         {
-            use super::{bindings, HeaderLocation};
-            let header = HeaderLocation::FromPath(lib_name.to_owned());
-            bindings::write_to_out_dir(header, out_path);
+            if is_wasm_wasi && (cfg!(feature = "session") || cfg!(feature = "preupdate_hook")) {
+                // Use pre-built session bindings for wasm-wasi cross-compilation
+                super::copy_bindings(lib_name, "bindgen_bundled_version_session", out_path);
+            } else if is_wasm_wasi {
+                // Use pre-built standard bindings for wasm-wasi cross-compilation
+                super::copy_bindings(lib_name, "bindgen_bundled_version", out_path);
+            } else {
+                use super::{bindings, HeaderLocation};
+                let header = HeaderLocation::FromPath(lib_name.to_owned());
+                bindings::write_to_out_dir(header, out_path);
+            }
         }
         #[cfg(not(feature = "buildtime_bindgen"))]
         {
