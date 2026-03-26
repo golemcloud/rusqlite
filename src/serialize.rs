@@ -73,7 +73,7 @@ impl Connection {
                 self.handle(),
                 schema.as_ptr(),
                 &mut sz,
-                ffi::SQLITE_SERIALIZE_NOCOPY,
+                ffi::SQLITE_SERIALIZE_NOCOPY as std::ffi::c_uint,
             )
         };
         Ok(if ptr.is_null() {
@@ -129,7 +129,7 @@ impl Connection {
             schema,
             data.as_ptr() as *mut _,
             sz,
-            ffi::SQLITE_DESERIALIZE_READONLY,
+            ffi::SQLITE_DESERIALIZE_READONLY as std::ffi::c_uint,
         )
     }
 
@@ -142,11 +142,11 @@ impl Connection {
     ) -> Result<()> {
         let (data, sz) = data.into_raw();
         let sz = sz.try_into().unwrap();
-        let flags = if read_only {
+        let flags: std::ffi::c_uint = if read_only {
             ffi::SQLITE_DESERIALIZE_FREEONCLOSE | ffi::SQLITE_DESERIALIZE_READONLY
         } else {
             ffi::SQLITE_DESERIALIZE_FREEONCLOSE | ffi::SQLITE_DESERIALIZE_RESIZEABLE
-        };
+        } as std::ffi::c_uint;
         self.deserialize_(schema, data, sz, flags)
         /* TODO
         if let Some(mxSize) = mxSize {
