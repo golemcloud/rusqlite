@@ -135,7 +135,7 @@ mod build_bundled {
         }
         println!("cargo:include={}/{lib_name}", env!("CARGO_MANIFEST_DIR"));
         println!("cargo:rerun-if-changed={lib_name}/sqlite3.c");
-        println!("cargo:rerun-if-changed=sqlite3/wasm32-wasi-vfs.c");
+        println!("cargo:rerun-if-changed=sqlite3/golem");
         let mut cfg = cc::Build::new();
         cfg.file(format!("{lib_name}/sqlite3.c"))
             .flag("-DSQLITE_CORE")
@@ -276,7 +276,12 @@ mod build_bundled {
                 .flag("-D_WASI_EMULATED_PROCESS_CLOCKS");
 
             if cfg!(feature = "wasm32-wasi-vfs") {
-                cfg.file("sqlite3/wasm32-wasi-vfs.c");
+                // The Golem VFS (sqlite3/golem/golem_vfs.c): the unix VFS's file IO with locks
+                // shared by an agent's Stores through the golem:file-lock host interface.
+                cfg.file("sqlite3/golem/golem_vfs.c")
+                    .file("sqlite3/golem/file_lock_guest.c")
+                    .object("sqlite3/golem/file_lock_guest_component_type.o")
+                    .flag("-DSQLITE_EXTRA_INIT=golem_vfs_init");
             }
         }
         if cfg!(feature = "unlock_notify") {

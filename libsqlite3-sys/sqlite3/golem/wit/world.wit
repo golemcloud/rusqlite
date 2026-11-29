@@ -1,0 +1,7 @@
+package golem:sqlite-vfs;
+
+/// The imports of the Golem SQLite VFS (`golem_vfs.c`). `deps/golem-file-lock` is a copy of
+/// `wit/deps/golem-file-lock` in the golemcloud/golem repository.
+world file-lock-guest {
+  import golem:file-lock/locks@0.1.0;
+}
